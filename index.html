@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>URBANIX | Streetwear</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--fg:#000;--mid:#6b6b6b;--soft:#ececec;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--fg:#fff;--mid:#a3a3a3;--soft:#1b1b1b;color-scheme:dark}}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 Archivo,Arial,sans-serif}
+a{color:inherit;text-decoration:none}
+header{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--soft);display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;padding:14px 4vw}
+.logo{font-weight:900;font-stretch:125%;font-size:1.5rem;letter-spacing:-.04em}
+nav{display:flex;gap:16px;flex-wrap:wrap;font-weight:600}
+header input{margin-left:auto;width:min(240px,100%)}
+main{padding:0 4vw 60px;min-height:70vh;animation:in .45s ease}
+@keyframes in{from{opacity:0;transform:translateY(10px)}}
+h1,h2{font-weight:900;font-stretch:115%;letter-spacing:-.03em;line-height:1.05}
+h2{font-size:clamp(1.5rem,3vw,2.3rem);margin:44px 0 18px}
+input,select,textarea{font:inherit;padding:10px 12px;border:1px solid var(--mid);background:var(--bg);color:var(--fg)}
+button,.btn{font:inherit;font-weight:800;padding:12px 22px;border:2px solid var(--fg);background:var(--fg);color:var(--bg);cursor:pointer;display:inline-block;transition:.2s}
+button:hover,.btn:hover{opacity:.78}
+.alt{background:transparent;color:var(--fg)}
+:focus-visible{outline:3px solid var(--mid);outline-offset:2px}
+.hero{margin:0 -4vw;min-height:76vh;background:#000 center/cover;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:24px;padding:6vw 4vw;position:relative;overflow:hidden}
+.hero h1{font-size:clamp(2.7rem,9vw,8rem);font-stretch:70%;position:relative;text-shadow:0 2px 20px #000}
+.hero .btn{background:#fff;color:#000;border-color:#fff;position:relative}
+.ghost{position:absolute;top:4%;right:-4%;width:min(60%,600px);color:#333}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,45%),1fr));gap:26px 14px}
+.pic{aspect-ratio:4/5;background:var(--soft);display:grid;place-items:center;overflow:hidden}
+.pic img,.pic svg{width:100%;height:100%;object-fit:cover;transition:transform .5s}
+.card a:hover .pic>*{transform:scale(1.06)}
+.card{position:relative}.card b{display:block;margin-top:8px}
+.fav{position:absolute;top:8px;right:8px;padding:4px 11px;background:var(--bg);color:var(--fg);border:0}
+.cats,.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:34px;margin-top:28px}
+.col{display:flex;flex-direction:column;gap:12px;align-items:stretch}
+.line{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--soft)}
+.thumbs{display:flex;gap:8px;margin-top:8px}.thumbs button{width:72px;padding:0;background:none}
+.on{background:var(--fg)!important;color:var(--bg)!important}
+.mid{color:var(--mid)}
+footer{border-top:1px solid var(--soft);padding:24px 4vw}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:12px 20px;display:none;z-index:20}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<header><a class="logo" href="#accueil">URBANIX</a>
+<nav><a href="#boutique">Boutique</a><a href="#favoris">Favoris</a><a href="#panier">Panier (<span id="n">0</span>)</a><a href="#contact">Contact</a></nav>
+<input id="q" type="search" placeholder="Rechercher un produit" aria-label="Rechercher"></header>
+<main id="app"></main>
+<footer class="row"><span class="logo">URBANIX</span><span class="mid">Livraison partout au Maroc</span><a href="#admin">Administration</a></footer>
+<div id="toast" role="status"></div>
+<script>
+const CATS=['Hoodies','Sneakers','T-shirts','Survêtements','Vestes','Accessoires'];
+const SHAPE={Hoodies:'M35 22Q50 2 65 22L85 32 94 78 80 81 74 52V92H26V52L20 81 6 78 15 32Z',Sneakers:'M8 48L30 40 46 55 62 52Q92 60 94 72V80H8Z','T-shirts':'M35 15Q50 28 65 15L92 30 83 48 72 43V90H28V43L17 48 8 30Z','Survêtements':'M30 10H70L78 92H59L50 38 41 92H22Z',Vestes:'M34 12L50 30 66 12 86 24 94 82 80 84 74 50V90H52V38H48V90H26V50L20 84 6 82 14 24Z',Accessoires:'M18 62Q20 25 50 25T82 62L97 70 94 76 18 72Z'};
+const P=(id,name,cat,price,tag)=>({id,name,cat,price,tag,sizes:cat=='Sneakers'?['39','40','41','42','43','44']:cat=='Accessoires'?['Unique']:['S','M','L','XL'],colors:['Noir','Blanc','Gris'],imgs:[]});
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('ux_'+k))??d}catch(e){return d}};
+const S={products:load('products',[P(1,'Hoodie Oversize Core','Hoodies',399,'new'),P(2,'Sneakers Block 01','Sneakers',699,'best'),P(3,'T-shirt Logo Heavy','T-shirts',199,'best'),P(4,'Ensemble Night Run','Survêtements',549,'new'),P(5,'Veste Bomber District','Vestes',649,'new'),P(6,'Casquette URBANIX','Accessoires',149,'best')]),cart:load('cart',[]),fav:load('fav',[]),orders:load('orders',[]),cfg:load('cfg',{wa:'',insta:'',cod:true,casa:20,other:40,hero:''})};
+const save=()=>{try{for(const k in S)localStorage.setItem('ux_'+k,JSON.stringify(S[k]))}catch(e){toast('Enregistrement impossible : photos trop lourdes ou stockage bloqué')}};
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),dh=n=>n+' DH';
+let timer,F={cat:'',size:'',max:'',q:''},sel={},edit=null;
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(timer);timer=setTimeout(()=>e.style.display='none',3000)}
+const draw=(p,c='Gris',z=1)=>`<svg viewBox="0 0 100 100" style="padding:${12/z/z}%" role="img" aria-label="${esc(p.name)}"><path d="${SHAPE[p.cat]}" fill="${{Noir:'#111',Blanc:'#fafafa',Gris:'#888'}[c]||'#888'}" stroke="#777"/></svg>`;
+const pic=p=>p.imgs[0]?`<img src="${p.imgs[0]}" alt="${esc(p.name)}">`:draw(p);
+const card=p=>`<div class="card"><a href="#p-${p.id}"><div class="pic">${pic(p)}</div><b>${esc(p.name)}</b><span>${dh(p.price)}</span></a><button class="fav" data-a="fav" data-id="${p.id}" aria-label="Favori">${S.fav.includes(p.id)?'♥':'♡'}</button></div>`;
+const grid=l=>l.length?`<div class="grid">${l.map(card).join('')}</div>`:'<p class="mid">Aucun produit ici. Modifiez les filtres ou parcourez la boutique.</p>';
+const opts=(a,v)=>a.map(x=>`<option ${x==v?'selected':''}>${esc(x)}</option>`).join('');
+const waLink=t=>`https://wa.me/${S.cfg.wa}?text=${encodeURIComponent(t)}`;
+const V={
+accueil:()=>`<section class="hero" ${S.cfg.hero?`style="background-image:url(${S.cfg.hero})"`:''}>${S.cfg.hero?'':`<svg class="ghost" viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" d="${SHAPE.Hoodies}"/></svg>`}<h1>OWN YOUR STYLE.<br>LIVE THE STREET.</h1><a class="btn" href="#boutique">SHOP NOW</a></section>
+<h2>Nouveautés</h2>${grid(S.products.filter(p=>p.tag=='new'))}<h2>Meilleures ventes</h2>${grid(S.products.filter(p=>p.tag=='best'))}
+<h2>Catégories</h2><div class="cats">${CATS.map(c=>`<button class="alt" data-a="cat" data-id="${c}">${c}</button>`).join('')}</div>`,
+boutique:()=>`<h2>Boutique</h2><div class="row"><select data-f="cat" aria-label="Catégorie"><option value="">Toutes les catégories</option>${opts(CATS,F.cat)}</select><select data-f="size" aria-label="Taille"><option value="">Toutes les tailles</option>${opts([...new Set(S.products.flatMap(p=>p.sizes))],F.size)}</select><input data-f="max" type="number" min="0" placeholder="Prix max (DH)" value="${F.max}"></div><br>${grid(S.products.filter(p=>(!F.cat||p.cat==F.cat)&&(!F.size||p.sizes.includes(F.size))&&(!F.max||p.price<=F.max)&&p.name.toLowerCase().includes(F.q)))}`,
+favoris:()=>`<h2>Favoris</h2>${grid(S.products.filter(p=>S.fav.includes(p.id)))}`,
+p:id=>{const p=S.products.find(x=>x.id==id);if(!p)return'<h2>Produit introuvable</h2>';if(sel.id!=p.id)sel={id:p.id,size:'',color:p.colors[0],img:0};
+const views=p.imgs.length?p.imgs.map(s=>`<img src="${s}" alt="">`):[1,1.4,2].map(z=>draw(p,sel.color,z));
+const chips=(k,a)=>`<div class="row">${a.map(x=>`<button class="alt ${sel[k]==x?'on':''}" data-a="${k}" data-id="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;
+return`<div class="two"><div><div class="pic">${views[sel.img]||views[0]}</div><div class="thumbs">${views.map((v,i)=>`<button class="pic alt" data-a="img" data-id="${i}" aria-label="Photo ${i+1}">${v}</button>`).join('')}</div></div><div class="col"><h1>${esc(p.name)}</h1><h2 style="margin:0">${dh(p.price)}</h2><b>Taille</b>${chips('size',p.sizes)}<b>Couleur</b>${chips('color',p.colors)}<button data-a="add">Ajouter au panier</button></div></div>`},
+panier:()=>{if(!S.cart.length)return'<h2>Votre panier est vide</h2><a class="btn" href="#boutique">Voir la boutique</a>';
+return`<h2>Panier</h2>${S.cart.map((l,i)=>`<div class="line"><span><b>${esc(l.name)}</b><br><span class="mid">${esc(l.size)}, ${esc(l.color)}</span></span><span class="row"><button class="alt" data-a="qty" data-id="${i}" data-d="-1" aria-label="Moins">−</button>${l.qty}<button class="alt" data-a="qty" data-id="${i}" data-d="1" aria-label="Plus">+</button><b>${dh(l.price*l.qty)}</b></span></div>`).join('')}
+<form id="order" class="col" style="max-width:480px"><h2>Livraison au Maroc</h2><input name="nom" required placeholder="Nom complet"><input name="tel" required type="tel" pattern="(\\+212|0)[5-7][0-9]{8}" placeholder="Téléphone (06XXXXXXXX)"><select name="ville" required aria-label="Ville"><option value="">Choisir la ville</option>${opts(['Casablanca','Rabat','Marrakech','Fès','Tanger','Agadir','Meknès','Oujda','Kénitra','Tétouan','Autre'])}</select><textarea name="adresse" required placeholder="Adresse complète"></textarea><p id="total"></p>${S.cfg.cod?'<p>Paiement à la livraison</p><button>Commander</button>':'<p>Aucun moyen de paiement n’est activé pour le moment.</p>'}</form>`},
+contact:()=>`<h2>Contact</h2><div class="two"><div class="col">${S.cfg.wa?`<a class="btn" target="_blank" rel="noopener" href="${waLink('Bonjour URBANIX')}">WhatsApp</a>`:'<p>WhatsApp : numéro à ajouter dans l’administration.</p>'}${S.cfg.insta?`<a class="btn alt" target="_blank" rel="noopener" href="https://instagram.com/${encodeURIComponent(S.cfg.insta)}">Instagram</a>`:'<p>Instagram : compte à ajouter dans l’administration.</p>'}</div><form id="msg" class="col"><input name="nom" required placeholder="Votre nom"><textarea name="texte" required rows="5" placeholder="Votre message"></textarea><button>Envoyer par WhatsApp</button></form></div>`,
+admin:()=>{const p=S.products.find(x=>x.id==edit)||{name:'',price:'',cat:CATS[0],sizes:['S','M','L','XL'],colors:['Noir','Blanc','Gris'],tag:'new'},c=S.cfg;
+return`<h2>Administration</h2><div class="two"><form id="prod" class="col"><b>${edit?'Modifier le produit':'Ajouter un produit'}</b><input name="name" required placeholder="Nom" value="${esc(p.name)}"><input name="price" required type="number" min="0" placeholder="Prix (DH)" value="${p.price}"><select name="cat">${opts(CATS,p.cat)}</select><input name="sizes" required value="${esc(p.sizes.join(', '))}" aria-label="Tailles"><input name="colors" required value="${esc(p.colors.join(', '))}" aria-label="Couleurs"><select name="tag"><option value="new">Nouveauté</option><option value="best" ${p.tag=='best'?'selected':''}>Meilleure vente</option></select><label>Photos (4 max)<input name="files" type="file" accept="image/*" multiple></label><button>Enregistrer le produit</button></form>
+<form id="cfg" class="col"><b>Réglages</b><input name="wa" placeholder="WhatsApp, ex. 212612345678" value="${esc(c.wa)}"><input name="insta" placeholder="Nom du compte Instagram" value="${esc(c.insta)}"><label>Livraison Casablanca (DH) <input name="casa" type="number" min="0" value="${c.casa}"></label><label>Autres villes (DH) <input name="other" type="number" min="0" value="${c.other}"></label><label><input name="cod" type="checkbox" ${c.cod?'checked':''}> Paiement à la livraison</label><label>Photo de la bannière<input name="hero" type="file" accept="image/*"></label><button>Enregistrer les réglages</button></form></div>
+<h2>Produits</h2>${S.products.map(x=>`<div class="line"><span>${esc(x.name)}, ${dh(x.price)}</span><span class="row"><button class="alt" data-a="edit" data-id="${x.id}">Modifier</button><button class="alt" data-a="del" data-id="${x.id}">Supprimer</button></span></div>`).join('')}
+<h2>Commandes</h2>${S.orders.map((o,i)=>`<div class="line"><span><b>${esc(o.nom)}</b>, ${esc(o.tel)}<br>${esc(o.adresse)}, ${esc(o.ville)}<br><span class="mid">${esc(o.items)}. Total ${dh(o.total)}</span></span><select data-o="${i}" aria-label="Statut">${opts(['Nouvelle','Confirmée','Expédiée','Livrée','Annulée'],o.status)}</select></div>`).join('')||'<p class="mid">Aucune commande pour le moment.</p>'}`}};
+const route=()=>location.hash.slice(1)||'accueil';
+function render(){const i=route().indexOf('-'),h=route(),r=i<0?h:h.slice(0,i),id=h.slice(i+1);$('#app').innerHTML=(V[r]||V.accueil)(id);$('#n').textContent=S.cart.reduce((a,l)=>a+l.qty,0);total()}
+const sub=()=>S.cart.reduce((a,l)=>a+l.price*l.qty,0),fee=v=>v=='Casablanca'?+S.cfg.casa:+S.cfg.other;
+function total(){const e=$('#total');if(!e)return;const v=$('#order [name=ville]').value;e.innerHTML=`Sous-total : ${dh(sub())}<br>Livraison : ${v?dh(fee(v)):'selon la ville'}<br><b>Total : ${dh(sub()+(v?fee(v):0))}</b>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id;
+if(a=='fav'){const n=+id;S.fav=S.fav.includes(n)?S.fav.filter(x=>x!=n):[...S.fav,n]}
+if(a=='cat'){F={cat:id,size:'',max:'',q:''};location.hash='boutique';return}
+if(a=='size'||a=='color'||a=='img')sel[a]=id;
+if(a=='add'){const p=S.products.find(x=>x.id==sel.id);if(!sel.size)return toast('Choisissez une taille');const l=S.cart.find(x=>x.id==p.id&&x.size==sel.size&&x.color==sel.color);l?l.qty++:S.cart.push({id:p.id,name:p.name,price:p.price,size:sel.size,color:sel.color,qty:1});toast('Ajouté au panier')}
+if(a=='qty'){const l=S.cart[id];l.qty+=+b.dataset.d;if(l.qty<1)S.cart.splice(id,1)}
+if(a=='edit'){edit=+id;scrollTo(0,0)}
+if(a=='del'){if(b.textContent!='Confirmer'){b.textContent='Confirmer';return}S.products=S.products.filter(x=>x.id!=id);S.cart=S.cart.filter(x=>x.id!=id)}
+save();render()});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.f){F[t.dataset.f]=t.value;render()}else if(t.dataset.o){S.orders[t.dataset.o].status=t.value;save()}else if(t.name=='ville')total()});
+$('#q').oninput=e=>{F.q=e.target.value.toLowerCase();route()=='boutique'?render():location.hash='boutique'};
+const shrink=f=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>{const k=Math.min(1,1000/i.width),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.72))};i.onerror=no;i.src=URL.createObjectURL(f)});
+document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target,d=Object.fromEntries(new FormData(f));
+try{
+if(f.id=='order'){const o={...d,items:S.cart.map(l=>`${l.qty} x ${l.name} (${l.size}, ${l.color})`).join('; '),total:sub()+fee(d.ville),status:'Nouvelle'};S.orders.unshift(o);S.cart=[];save();render();
+$('#app').innerHTML=`<h2>Commande enregistrée</h2><p>Total à payer à la livraison : ${dh(o.total)}</p><br>${S.cfg.wa?`<a class="btn" target="_blank" rel="noopener" href="${esc(waLink(`Commande URBANIX\n${o.items}\nTotal : ${o.total} DH\n${o.nom}, ${o.tel}\n${o.adresse}, ${o.ville}`))}">Confirmer sur WhatsApp</a>`:'<p class="mid">Mode démonstration : aucun numéro WhatsApp configuré.</p>'}`;return}
+if(f.id=='msg'){if(!S.cfg.wa)return toast('Ajoutez d’abord le numéro WhatsApp dans l’administration');open(waLink(d.nom+' : '+d.texte),'_blank');return}
+if(f.id=='prod'){const imgs=await Promise.all([...f.elements.files.files].slice(0,4).map(shrink)),old=S.products.find(x=>x.id==edit),list=s=>s.split(',').map(x=>x.trim()).filter(Boolean);const p={id:old?old.id:Date.now(),name:d.name,price:+d.price,cat:d.cat,tag:d.tag,sizes:list(d.sizes),colors:list(d.colors),imgs:imgs.length?imgs:old?old.imgs:[]};old?Object.assign(old,p):S.products.push(p);edit=null;sel={}}
+if(f.id=='cfg'){const h=f.elements.hero.files[0];S.cfg={wa:d.wa.replace(/\D/g,''),insta:d.insta.replace('@','').trim(),casa:+d.casa,other:+d.other,cod:!!d.cod,hero:h?await shrink(h):S.cfg.hero}}
+toast('Enregistré');save();render()}catch(x){toast('Photo illisible. Essayez un fichier JPG ou PNG.')}});
+onhashchange=()=>{edit=null;render();scrollTo(0,0)};
+render();
+</script></body></html>
